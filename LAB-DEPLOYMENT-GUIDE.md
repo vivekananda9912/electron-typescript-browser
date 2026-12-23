@@ -90,3 +90,22 @@ Whenever you modify your TypeScript or HTML/CSS code on your development compute
    ```bash
    npm run zip-lab
    ```
+
+## Supabase setup for each lab PC
+
+The browser uses the Intranet Quiz project and its existing Lab Control kiosk functions.
+Enroll a dedicated device account assigned to the relevant classes. A successful join
+ends any earlier student session on that device account, including a Java kiosk session.
+
+Keep credentials outside the application directory. The main process reads
+`%ProgramData%\LabControlStudentAgent\supabase.local.properties` by default.
+Alternatively, set `SUPABASE_CONFIG_FILE` in the environment or in
+`%APPDATA%\EducationalBrowser\config.env` to the absolute path of the kiosk file.
+Use the four fields in `.env.example` and restrict file access to the kiosk account.
+Only use a publishable project key. Each PC needs its own external configuration.
+
+Start a class in the teacher dashboard and explicitly allow the required domains.
+Students enter their name, roll number and live join code. No approved domains means
+no external browsing. The browser refreshes website rules every 15 seconds and
+reopens the portal when the allowed list changes. A lost session or failed refresh
+returns the student to sign-in. Windows application controls remain the Java kiosk's job.
