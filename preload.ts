@@ -290,7 +290,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   function syncHomePortalData(webview: WebviewTag) {
-    if (!webview || typeof webview.executeJavaScript !== "function") return;
+    if (!webview || typeof webview.executeJavaScript !== "function" || !webview.getURL().startsWith("file:")) return;
     const code = localStorage.getItem("active_class_code") || "";
     const name = localStorage.getItem("active_class_name") || "";
     const whitelistRaw = localStorage.getItem("active_class_whitelist") || "[]";
@@ -904,8 +904,6 @@ window.addEventListener("DOMContentLoaded", () => {
   const settingsWhitelistChips = document.getElementById("settings-whitelist-chips");
   const settingsSwitchClassBtn = document.getElementById("settings-switch-class-btn");
   const settingsLeaveClassBtn = document.getElementById("settings-leave-class-btn");
-  const settingsTestConnBtn = document.getElementById("settings-test-connection-btn");
-  const settingsConnFeedback = document.getElementById("settings-connection-feedback");
   const settingsClearCacheBtn = document.getElementById("settings-clear-cache-btn");
   const settingsCacheFeedback = document.getElementById("settings-cache-feedback");
   const settingsCurrentZoomPill = document.getElementById("settings-current-zoom-pill");
@@ -1017,44 +1015,22 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Test Firestore Connection
-  if (settingsTestConnBtn) {
-    settingsTestConnBtn.addEventListener("click", async () => {
-      if (settingsConnFeedback) {
-        settingsConnFeedback.style.display = "block";
-        settingsConnFeedback.style.background = "#eff6ff";
-        settingsConnFeedback.style.color = "#2563eb";
-        settingsConnFeedback.style.border = "1px solid #bfdbfe";
-        settingsConnFeedback.textContent = "Testing Firestore connection...";
-      }
-
+  const quizStatus = document.getElementById("quiz-status");
+  const quizCheck = document.getElementById("quiz-check") as HTMLButtonElement | null;
+  if (quizStatus && quizCheck) {
+    const checkQuiz = async () => {
+      quizCheck.disabled = true;
+      quizStatus.textContent = "Checking...";
       try {
-        const startTime = Date.now();
-        const result = await ipcRenderer.invoke("firebase-test-connection");
-        const duration = Date.now() - startTime;
-
-        if (settingsConnFeedback) {
-          if (result.success) {
-            settingsConnFeedback.style.background = "#ecfdf5";
-            settingsConnFeedback.style.color = "#059669";
-            settingsConnFeedback.style.border = "1px solid #a7f3d0";
-            settingsConnFeedback.textContent = `✓ Firestore Connected successfully (${duration}ms latency)`;
-          } else {
-            settingsConnFeedback.style.background = "#fffbeb";
-            settingsConnFeedback.style.color = "#d97706";
-            settingsConnFeedback.style.border = "1px solid #fde68a";
-            settingsConnFeedback.textContent = `⚠️ Offline / Fallback Mode: ${result.message || 'Check connection'}`;
-          }
-        }
-      } catch (err: any) {
-        if (settingsConnFeedback) {
-          settingsConnFeedback.style.background = "#fffbeb";
-          settingsConnFeedback.style.color = "#d97706";
-          settingsConnFeedback.style.border = "1px solid #fde68a";
-          settingsConnFeedback.textContent = `ℹ️ Offline Fallback active (${err.message || 'Local mode'})`;
-        }
+        quizStatus.textContent = await ipcRenderer.invoke("quiz-check-connection");
+      } catch {
+        quizStatus.textContent = "Unavailable";
+      } finally {
+        quizCheck.disabled = false;
       }
-    });
+    };
+    quizCheck.addEventListener("click", checkQuiz);
+    void checkQuiz();
   }
 
   // Choose Download Path
@@ -1126,7 +1102,6 @@ window.addEventListener("DOMContentLoaded", () => {
   const classGateStatus = document.getElementById("class-gate-status");
   const classCodeInput = document.getElementById("class-code-input") as HTMLInputElement;
   const classCodeSubmit = document.getElementById("class-code-submit");
-  const classCodeDemo = document.getElementById("class-code-demo");
   const classInfoBadge = document.getElementById("class-info-badge");
   const activeClassText = document.getElementById("active-class-text");
   const switchClassBtn = document.getElementById("switch-class-btn");
@@ -1218,43 +1193,68 @@ window.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => classCodeInput.focus(), 150);
   }
 
-  async function submitClassCode(codeToVerify?: string) {
-    const code = (codeToVerify || classCodeInput?.value || "").trim();
-    if (!code) {
-      setGateStatus("Please enter a valid Class Code.", "error");
-      return;
-    }
-
-    setGateStatus("🔍 Verifying Class Code in Firebase Firestore...", "info");
+  const studentName = document.getElementById("student-name") as HTMLInputElement;
+  const rollNumber = document.getElementById("student-roll") as HTMLInputElement;
+  let busy = false;
+  document.getElementById("pc-check")?.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    const email = document.getElementById("pc-email") as HTMLInputElement;
+    const password = document.getElementById("pc-password") as HTMLInputElement;
     try {
-      const res = await ipcRenderer.invoke("firebase-verify-class-code", { classCode: code });
-      if (res.success && res.found) {
-        setGateStatus(res.message, "success");
-        setTimeout(() => {
-          activateClassSession(
-            code.toUpperCase(), 
-            res.classData?.name || code.toUpperCase(),
-            res.classData?.whitelistedWebsites
-          );
-        }, 600);
-      } else {
-        setGateStatus(res.message || `❌ Access Denied! Class Code '${code.toUpperCase()}' is NOT present in Firebase!`, "error");
-      }
-    } catch (err: any) {
-      setGateStatus(`❌ Error verifying class code in Firebase: ${err?.message || err}`, "error");
+      setGateStatus("Checking PC enrollment...", "info");
+      const request = ipcRenderer.invoke("quiz-device", email.value.trim(), password.value);
+      password.value = email.value = "";
+      const pc = await request;
+      setGateStatus("Registered PC: " + pc + ". Check that it appears in your teacher's class computer list.", "success");
+    } catch (error: any) {
+      setGateStatus(error.message, "error");
+    } finally {
+      busy = false;
+    }
+  });
+  async function submitClassCode() {
+    if (busy) return;
+    const code = classCodeInput.value.trim().toUpperCase();
+    busy = true;
+    setGateStatus("Joining class through Supabase...", "info");
+    try {
+      const result = await ipcRenderer.invoke("quiz-join", code, studentName.value.trim(), rollNumber.value.trim());
+      if (result.error) return setGateStatus(result.error, "error");
+      activateClassSession(code, result.name, result.sites);
+      studentName.value = rollNumber.value = "";
+    } catch (error: any) {
+      setGateStatus(error.message || "Cannot join class.", "error");
+    } finally {
+      busy = false;
     }
   }
 
-  classCodeSubmit?.addEventListener("click", () => submitClassCode());
-  classCodeInput?.addEventListener("keyup", (e) => {
-    if (e.key === "Enter") submitClassCode();
-  });
+  classCodeSubmit?.addEventListener("click", submitClassCode);
+  for (const input of [classCodeInput, studentName, rollNumber]) {
+    input.addEventListener("keyup", event => {
+      if (event.key === "Enter") void submitClassCode();
+    });
+  }
 
-  classCodeDemo?.addEventListener("click", (e) => {
-    e.preventDefault();
-    if (classCodeInput) classCodeInput.value = "EDU101";
-    submitClassCode("EDU101");
-  });
+  setInterval(async () => {
+    if (busy || !localStorage.getItem("active_class_code")) return;
+    busy = true;
+    try {
+      const sites = await ipcRenderer.invoke("quiz-sync");
+      if (!sites) throw new Error("Session ended");
+      const next = JSON.stringify(sites);
+      if (next !== localStorage.getItem("active_class_whitelist")) {
+        activateClassSession(localStorage.getItem("active_class_code")!,
+          localStorage.getItem("active_class_name")!, sites);
+      }
+    } catch {
+      clearClassSession();
+      location.reload();
+    } finally {
+      busy = false;
+    }
+  }, 15000);
 
   function updatePreviousClassBox() {
     const prevCode = localStorage.getItem("previous_class_code") || localStorage.getItem("active_class_code");
@@ -1289,8 +1289,8 @@ window.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // If starting fresh or tabs empty, verify with Firebase and activate
-    submitClassCode(prevCode);
+    classCodeInput.value = prevCode;
+    classCodeInput.focus();
   }
 
   classGateClose?.addEventListener("click", () => resumePreviousClass());
