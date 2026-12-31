@@ -856,13 +856,13 @@
 
     <!-- Class Access Portal Gate Modal Overlay -->
     <div id="class-gate-modal" class="modal" style="display: flex; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(12px);">
-      <div class="modal-content" style="width: 440px; text-align: center; border-radius: 24px; padding: 36px 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.18); border: 1px solid #e2e8f0; margin: auto; position: relative;">
+      <div class="modal-content" style="max-height:90vh;overflow:auto;width: 440px; text-align: center; border-radius: 24px; padding: 36px 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.18); border: 1px solid #e2e8f0; margin: auto; position: relative;">
         <!-- Cancel / Close button for returning to previous class session -->
         <span id="class-gate-close" class="modal-close" style="display: none;" title="Cancel and stay in previous class">&times;</span>
 
         <div style="font-size: 48px; margin-bottom: 6px;">🎓</div>
         <h2 style="margin: 0 0 6px 0; color: #0f172a; font-size: 22px; font-weight: 800;">Class Code Access Portal</h2>
-        <p style="margin: 0 0 18px 0; color: #64748b; font-size: 14px; font-weight: 500;">Enter a Class Code to verify access with Firestore</p>
+        <p style="margin: 0 0 18px 0; color: #64748b; font-size: 14px; font-weight: 500;">Enter the live join code from your teacher.</p>
 
         <!-- Previous Class Restore Option (when tapping switch by mistake) -->
         <div id="previous-class-box" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; text-align: left;">
@@ -880,7 +880,16 @@
         <div id="class-gate-status" style="display: none; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 18px;"></div>
 
         <div style="display: flex; flex-direction: column; gap: 12px;">
-          <input type="text" id="class-code-input" placeholder="e.g. EDU101, DEMO123" style="padding: 13px; border: 2px solid #cbd5e1; border-radius: 14px; font-size: 18px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: 3px; outline: none; transition: all 0.2s; background: #f8fafc; color: #0f172a;" />
+          <details style="font-size:13px;color:#475569">
+            <summary style="cursor:pointer">PC setup (school administrator)</summary>
+            <p>Leave both blank to check the configured PC. Use only an enrolled PC account. Changes last until the browser closes.</p>
+            <input id="pc-email" type="email" autocomplete="off" placeholder="PC email" aria-label="PC email">
+            <input id="pc-password" type="password" autocomplete="new-password" placeholder="PC password" aria-label="PC password">
+            <button type="button" id="pc-check" class="btn-secondary">Verify PC</button>
+          </details>
+          <input id="student-name" autocomplete="off" maxlength="120" placeholder="Student name" aria-label="Student name" style="padding:12px;border:1px solid #cbd5e1;border-radius:12px">
+          <input id="student-roll" autocomplete="off" maxlength="80" placeholder="Roll number" aria-label="Roll number" style="padding:12px;border:1px solid #cbd5e1;border-radius:12px">
+          <input type="text" id="class-code-input" placeholder="Class join code" style="padding: 13px; border: 2px solid #cbd5e1; border-radius: 14px; font-size: 18px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: 3px; outline: none; transition: all 0.2s; background: #f8fafc; color: #0f172a;" />
           <div style="display: flex; gap: 10px;">
             <button id="class-gate-cancel-btn" type="button" style="display: none; flex: 1; padding: 13px; font-size: 14px; font-weight: 700; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; cursor: pointer; transition: all 0.2s ease;">
               Cancel
@@ -889,9 +898,7 @@
           </div>
         </div>
 
-        <div style="margin-top: 18px; font-size: 13px; color: #64748b;">
-          Want to test instantly? <a href="#" id="class-code-demo" style="display: inline-block; margin-top: 4px; padding: 5px 14px; background: #eff6ff; color: #2563eb; border-radius: 20px; font-weight: 700; border: 1px solid #bfdbfe; transition: all 0.2s; text-decoration: none;">Use Demo Code (EDU101)</a>
-        </div>
+
 
         <div style="margin-top: 14px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
           <button id="gate-exit-browser-btn" type="button" style="background: none; border: none; color: #dc2626; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 8px; transition: all 0.15s ease;">
@@ -1016,16 +1023,11 @@
 
               <div class="settings-card">
                 <div class="settings-card-header">
-                  <span class="settings-card-title">Cloud Database Sync (Firebase)</span>
-                  <span id="settings-cloud-status-pill" class="settings-status-pill status-pill-blue">Firestore Ready</span>
+                  <span class="settings-card-title">Intranet Quiz (Supabase)</span>
+                  <span id="quiz-status" class="settings-status-pill status-pill-blue" role="status">Checking...</span>
                 </div>
-                <div class="settings-card-desc" style="margin-bottom: 12px;">
-                  Realtime Firestore sync allows instant class code verification and dynamic whitelist updates.
-                </div>
-                <button id="settings-test-connection-btn" class="btn-secondary" style="width: 100%; padding: 9px; font-size: 13px;">
-                  ⚡ Test Firestore Connection
-                </button>
-                <div id="settings-connection-feedback" style="display: none; margin-top: 8px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px;"></div>
+                <div class="settings-card-desc">Supabase verifies class access and refreshes teacher website rules every 15 seconds.</div>
+                <button id="quiz-check" class="btn-secondary">Test Supabase connection</button>
               </div>
             </div>
 
@@ -1109,7 +1111,7 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px;">
                   <div style="color: #64748b;">Architecture: <strong style="color: #0f172a;">Electron 25 + TypeScript</strong></div>
-                  <div style="color: #64748b;">Cloud Backend: <strong style="color: #0f172a;">Firebase Firestore</strong></div>
+                  <div style="color: #64748b;">Cloud Backend: <strong style="color: #0f172a;">Supabase</strong></div>
                   <div style="color: #64748b;">Whitelist Engine: <strong style="color: #059669;">Active (Strict)</strong></div>
                   <div style="color: #64748b;">Sandbox Isolation: <strong style="color: #059669;">Enforced</strong></div>
                 </div>

@@ -1,23 +1,30 @@
 import { app, Menu, BrowserWindow, ipcMain, dialog, session, desktopCapturer } from "electron";
+import { createQuizClient } from "./src/quiz";
 import * as fs from "fs";
 import * as path from "path";
-import { 
-  initializeFirebase, 
-  getFirebaseConfigStatus, 
-  testFirestoreConnection, 
-  addFirestoreDocument, 
-  getFirestoreDocuments, 
-  verifyClassCode,
-  createSampleClassCode,
-  ensureDefaultFirebaseClasses,
-  FirebaseConfig 
-} from "./src/firebase";
+const quiz = createQuizClient();
 
 // Ignore certificate date errors (essential for educational webview and client clock skew)
 app.commandLine.appendSwitch("ignore-certificate-errors");
 app.commandLine.appendSwitch("allow-insecure-localhost", "true");
 
 let mainWindow: BrowserWindow;
+
+app.on("session-created", partition => {
+  partition.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*"] }, (details, done) => {
+    done({ cancel: details.resourceType === "mainFrame" && !quiz.allows(details.url) });
+  });
+});
+
+let finished = false;
+app.on("before-quit", event => {
+  if (finished) return;
+  event.preventDefault();
+  void quiz.leave().catch(() => {}).finally(() => {
+    finished = true;
+    app.quit();
+  });
+});
 
 app.whenReady().then(async () => {
   console.log("Creating main window...");
@@ -31,15 +38,6 @@ app.whenReady().then(async () => {
   session.defaultSession.setCertificateVerifyProc((request, callback) => {
     callback(0); // 0 = valid certificate
   });
-
-  // Auto-initialize Firebase if credentials exist in .env
-  const firebaseInitResult = initializeFirebase();
-  if (firebaseInitResult.success) {
-    console.log("🔥 Firebase initialized on startup:", firebaseInitResult.message);
-    await ensureDefaultFirebaseClasses();
-  } else {
-    console.log("ℹ️ Firebase status on startup:", firebaseInitResult.message);
-  }
 
   // Resolve the preload script path
   const preloadPath = path.join(app.getAppPath(), "build/preload.js");
@@ -245,34 +243,16 @@ app.whenReady().then(async () => {
     return sources;
   });
 
-  // Firebase Firestore IPC Handlers
-  ipcMain.handle("firebase-init", async (event, config: FirebaseConfig) => {
-    console.log("Initializing Firebase from IPC...");
-    return initializeFirebase(config);
+  ipcMain.handle("quiz-check-connection", () => quiz.check());
+  ipcMain.handle("quiz-device", (event, email, password) => {
+    if (event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error("Invalid window");
+    return quiz.selectDevice(email, password);
   });
-
-  ipcMain.handle("firebase-get-status", async () => {
-    return getFirebaseConfigStatus();
-  });
-
-  ipcMain.handle("firebase-test-connection", async () => {
-    console.log("Testing Firestore connection...");
-    return await testFirestoreConnection();
-  });
-
-  ipcMain.handle("firebase-add-document", async (event, { collectionName, data }) => {
-    console.log(`Adding document to Firestore collection '${collectionName}'...`);
-    return await addFirestoreDocument(collectionName, data);
-  });
-
-  ipcMain.handle("firebase-get-documents", async (event, { collectionName, maxItems }) => {
-    console.log(`Fetching documents from Firestore collection '${collectionName}'...`);
-    return await getFirestoreDocuments(collectionName, maxItems);
-  });
-
-  ipcMain.handle("firebase-verify-class-code", async (event, { classCode }) => {
-    console.log(`Verifying class code '${classCode}' in Firestore...`);
-    return await verifyClassCode(classCode);
+  ipcMain.handle("quiz-join", (_, code, name, roll) => quiz.join(code, name, roll));
+  ipcMain.handle("quiz-sync", () => quiz.sync());
+  ipcMain.handle("quiz-leave", () => quiz.leave());
+  mainWindow.webContents.on("did-start-navigation", (_, url, inPlace, mainFrame) => {
+    if (mainFrame && !inPlace) void quiz.leave().catch(() => {});
   });
 
   // Close application IPC handler
