@@ -36,7 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
-const firebase_1 = require("./src/firebase");
+const supabase_1 = require("./src/supabase");
 // Ignore certificate date errors (essential for educational webview and client clock skew)
 electron_1.app.commandLine.appendSwitch("ignore-certificate-errors");
 electron_1.app.commandLine.appendSwitch("allow-insecure-localhost", "true");
@@ -51,15 +51,6 @@ electron_1.app.whenReady().then(async () => {
     electron_1.session.defaultSession.setCertificateVerifyProc((request, callback) => {
         callback(0); // 0 = valid certificate
     });
-    // Auto-initialize Firebase if credentials exist in .env
-    const firebaseInitResult = (0, firebase_1.initializeFirebase)();
-    if (firebaseInitResult.success) {
-        console.log("🔥 Firebase initialized on startup:", firebaseInitResult.message);
-        await (0, firebase_1.ensureDefaultFirebaseClasses)();
-    }
-    else {
-        console.log("ℹ️ Firebase status on startup:", firebaseInitResult.message);
-    }
     // Resolve the preload script path
     const preloadPath = path.join(electron_1.app.getAppPath(), "build/preload.js");
     console.log("Preload path:", preloadPath);
@@ -249,30 +240,8 @@ electron_1.app.whenReady().then(async () => {
         const sources = await electron_1.desktopCapturer.getSources({ types: ["screen"] });
         return sources;
     });
-    // Firebase Firestore IPC Handlers
-    electron_1.ipcMain.handle("firebase-init", async (event, config) => {
-        console.log("Initializing Firebase from IPC...");
-        return (0, firebase_1.initializeFirebase)(config);
-    });
-    electron_1.ipcMain.handle("firebase-get-status", async () => {
-        return (0, firebase_1.getFirebaseConfigStatus)();
-    });
-    electron_1.ipcMain.handle("firebase-test-connection", async () => {
-        console.log("Testing Firestore connection...");
-        return await (0, firebase_1.testFirestoreConnection)();
-    });
-    electron_1.ipcMain.handle("firebase-add-document", async (event, { collectionName, data }) => {
-        console.log(`Adding document to Firestore collection '${collectionName}'...`);
-        return await (0, firebase_1.addFirestoreDocument)(collectionName, data);
-    });
-    electron_1.ipcMain.handle("firebase-get-documents", async (event, { collectionName, maxItems }) => {
-        console.log(`Fetching documents from Firestore collection '${collectionName}'...`);
-        return await (0, firebase_1.getFirestoreDocuments)(collectionName, maxItems);
-    });
-    electron_1.ipcMain.handle("firebase-verify-class-code", async (event, { classCode }) => {
-        console.log(`Verifying class code '${classCode}' in Firestore...`);
-        return await (0, firebase_1.verifyClassCode)(classCode);
-    });
+    electron_1.ipcMain.handle("supabase-test-connection", () => (0, supabase_1.testSupabaseConnection)());
+    electron_1.ipcMain.handle("supabase-verify-class-code", (_event, { classCode }) => (0, supabase_1.verifyClassCode)(classCode));
     // Close application IPC handler
     electron_1.ipcMain.handle("close-app", async () => {
         console.log("Closing application from renderer request...");

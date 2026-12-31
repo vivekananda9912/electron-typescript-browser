@@ -7,8 +7,8 @@
   "scripts": {
     "start": "electron .",
     "build": "tsc",
-    "package-win": "tsc && npx electron-packager . \"Educational Browser\" --overwrite --asar --platform=win32 --arch=x64 --icon=assets/icons/win/icon.ico --prune=true --out=release-builds --version-string.CompanyName=\"Educational Browser\" --version-string.FileDescription=\"Educational Browser for Students\" --version-string.ProductName=\"Educational Browser\" && node scripts/copy-lab-scripts.js",
-    "zip-lab": "powershell -Command \"Compress-Archive -Path 'release-builds/Educational Browser-win32-x64/*' -DestinationPath 'release-builds/Educational-Browser-Lab-Setup.zip' -Force\"",
+    "package-win": "tsc && npx --prefer-offline electron-packager . \"Educational Browser\" --overwrite --asar --platform=win32 --arch=x64 --icon=assets/icons/win/icon.ico --prune=true --out=release-builds --version-string.CompanyName=\"Educational Browser\" --version-string.FileDescription=\"Educational Browser for Students\" --version-string.ProductName=\"Educational Browser\" && node scripts/copy-lab-scripts.js",
+    "zip-lab": "tar -a -c -f \"release-builds/Educational-Browser-Lab-Setup.zip\" -C \"release-builds\" \"Educational Browser-win32-x64\"",
     "package-win-32": "tsc && npx electron-packager . \"Educational Browser\" --overwrite --asar --platform=win32 --arch=ia32 --icon=assets/icons/win/icon.ico --prune=true --out=release-builds --version-string.CompanyName=\"Educational Browser\" --version-string.FileDescription=\"Educational Browser for Students\" --version-string.ProductName=\"Educational Browser\"",
     "package-mac": "tsc && npx electron-packager . --overwrite --platform=darwin --arch=arm64 --icon=assets/icons/mac/icon.icns --prune=true --out=release-builds",
     "package-linux": "tsc && npx electron-packager . --overwrite --platform=linux --arch=x64 --icon=assets/icons/png/1024x1024.png --prune=true --out=release-builds",
@@ -31,7 +31,6 @@
     "typescript": "^5.8.3"
   },
   "dependencies": {
-    "dotenv": "^17.4.2",
-    "firebase": "^12.18.0"
+    "dotenv": "^17.4.2"
   }
 }

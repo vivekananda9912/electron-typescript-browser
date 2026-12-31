@@ -1,17 +1,7 @@
 import { app, Menu, BrowserWindow, ipcMain, dialog, session, desktopCapturer } from "electron";
 import * as fs from "fs";
 import * as path from "path";
-import { 
-  initializeFirebase, 
-  getFirebaseConfigStatus, 
-  testFirestoreConnection, 
-  addFirestoreDocument, 
-  getFirestoreDocuments, 
-  verifyClassCode,
-  createSampleClassCode,
-  ensureDefaultFirebaseClasses,
-  FirebaseConfig 
-} from "./src/firebase";
+import { testSupabaseConnection, verifyClassCode } from "./src/supabase";
 
 // Ignore certificate date errors (essential for educational webview and client clock skew)
 app.commandLine.appendSwitch("ignore-certificate-errors");
@@ -31,15 +21,6 @@ app.whenReady().then(async () => {
   session.defaultSession.setCertificateVerifyProc((request, callback) => {
     callback(0); // 0 = valid certificate
   });
-
-  // Auto-initialize Firebase if credentials exist in .env
-  const firebaseInitResult = initializeFirebase();
-  if (firebaseInitResult.success) {
-    console.log("🔥 Firebase initialized on startup:", firebaseInitResult.message);
-    await ensureDefaultFirebaseClasses();
-  } else {
-    console.log("ℹ️ Firebase status on startup:", firebaseInitResult.message);
-  }
 
   // Resolve the preload script path
   const preloadPath = path.join(app.getAppPath(), "build/preload.js");
@@ -245,35 +226,8 @@ app.whenReady().then(async () => {
     return sources;
   });
 
-  // Firebase Firestore IPC Handlers
-  ipcMain.handle("firebase-init", async (event, config: FirebaseConfig) => {
-    console.log("Initializing Firebase from IPC...");
-    return initializeFirebase(config);
-  });
-
-  ipcMain.handle("firebase-get-status", async () => {
-    return getFirebaseConfigStatus();
-  });
-
-  ipcMain.handle("firebase-test-connection", async () => {
-    console.log("Testing Firestore connection...");
-    return await testFirestoreConnection();
-  });
-
-  ipcMain.handle("firebase-add-document", async (event, { collectionName, data }) => {
-    console.log(`Adding document to Firestore collection '${collectionName}'...`);
-    return await addFirestoreDocument(collectionName, data);
-  });
-
-  ipcMain.handle("firebase-get-documents", async (event, { collectionName, maxItems }) => {
-    console.log(`Fetching documents from Firestore collection '${collectionName}'...`);
-    return await getFirestoreDocuments(collectionName, maxItems);
-  });
-
-  ipcMain.handle("firebase-verify-class-code", async (event, { classCode }) => {
-    console.log(`Verifying class code '${classCode}' in Firestore...`);
-    return await verifyClassCode(classCode);
-  });
+  ipcMain.handle("supabase-test-connection", () => testSupabaseConnection());
+  ipcMain.handle("supabase-verify-class-code", (_event, { classCode }) => verifyClassCode(classCode));
 
   // Close application IPC handler
   ipcMain.handle("close-app", async () => {

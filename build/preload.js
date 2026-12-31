@@ -965,7 +965,7 @@ window.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
-    // Test Firestore Connection
+    // Test Supabase Connection
     if (settingsTestConnBtn) {
         settingsTestConnBtn.addEventListener("click", async () => {
             if (settingsConnFeedback) {
@@ -973,18 +973,18 @@ window.addEventListener("DOMContentLoaded", () => {
                 settingsConnFeedback.style.background = "#eff6ff";
                 settingsConnFeedback.style.color = "#2563eb";
                 settingsConnFeedback.style.border = "1px solid #bfdbfe";
-                settingsConnFeedback.textContent = "Testing Firestore connection...";
+                settingsConnFeedback.textContent = "Testing Supabase connection...";
             }
             try {
                 const startTime = Date.now();
-                const result = await electron_1.ipcRenderer.invoke("firebase-test-connection");
+                const result = await electron_1.ipcRenderer.invoke("supabase-test-connection");
                 const duration = Date.now() - startTime;
                 if (settingsConnFeedback) {
                     if (result.success) {
                         settingsConnFeedback.style.background = "#ecfdf5";
                         settingsConnFeedback.style.color = "#059669";
                         settingsConnFeedback.style.border = "1px solid #a7f3d0";
-                        settingsConnFeedback.textContent = `✓ Firestore Connected successfully (${duration}ms latency)`;
+                        settingsConnFeedback.textContent = `✓ Supabase Connected successfully (${duration}ms latency)`;
                     }
                     else {
                         settingsConnFeedback.style.background = "#fffbeb";
@@ -1171,9 +1171,9 @@ window.addEventListener("DOMContentLoaded", () => {
             setGateStatus("Please enter a valid Class Code.", "error");
             return;
         }
-        setGateStatus("🔍 Verifying Class Code in Firebase Firestore...", "info");
+        setGateStatus("🔍 Verifying Class Code in Supabase...", "info");
         try {
-            const res = await electron_1.ipcRenderer.invoke("firebase-verify-class-code", { classCode: code });
+            const res = await electron_1.ipcRenderer.invoke("supabase-verify-class-code", { classCode: code });
             if (res.success && res.found) {
                 setGateStatus(res.message, "success");
                 setTimeout(() => {
@@ -1181,11 +1181,11 @@ window.addEventListener("DOMContentLoaded", () => {
                 }, 600);
             }
             else {
-                setGateStatus(res.message || `❌ Access Denied! Class Code '${code.toUpperCase()}' is NOT present in Firebase!`, "error");
+                setGateStatus(res.message || `❌ Access Denied! Class Code '${code.toUpperCase()}' is NOT present in Supabase!`, "error");
             }
         }
         catch (err) {
-            setGateStatus(`❌ Error verifying class code in Firebase: ${err?.message || err}`, "error");
+            setGateStatus(`❌ Error verifying class code in Supabase: ${err?.message || err}`, "error");
         }
     }
     classCodeSubmit?.addEventListener("click", () => submitClassCode());
@@ -1233,7 +1233,7 @@ window.addEventListener("DOMContentLoaded", () => {
                 activeClassText.textContent = `Class: ${prevName} (${prevCode})`;
             return;
         }
-        // If starting fresh or tabs empty, verify with Firebase and activate
+        // If starting fresh or tabs empty, verify with Supabase and activate
         submitClassCode(prevCode);
     }
     classGateClose?.addEventListener("click", () => resumePreviousClass());

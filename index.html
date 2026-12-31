@@ -862,7 +862,7 @@
 
         <div style="font-size: 48px; margin-bottom: 6px;">🎓</div>
         <h2 style="margin: 0 0 6px 0; color: #0f172a; font-size: 22px; font-weight: 800;">Class Code Access Portal</h2>
-        <p style="margin: 0 0 18px 0; color: #64748b; font-size: 14px; font-weight: 500;">Enter a Class Code to verify access with Firestore</p>
+        <p style="margin: 0 0 18px 0; color: #64748b; font-size: 14px; font-weight: 500;">Enter a Class Code to verify access with Supabase</p>
 
         <!-- Previous Class Restore Option (when tapping switch by mistake) -->
         <div id="previous-class-box" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; text-align: left;">
@@ -1016,14 +1016,14 @@
 
               <div class="settings-card">
                 <div class="settings-card-header">
-                  <span class="settings-card-title">Cloud Database Sync (Firebase)</span>
-                  <span id="settings-cloud-status-pill" class="settings-status-pill status-pill-blue">Firestore Ready</span>
+                  <span class="settings-card-title">Cloud Database Sync (Supabase)</span>
+                  <span id="settings-cloud-status-pill" class="settings-status-pill status-pill-blue">Supabase</span>
                 </div>
                 <div class="settings-card-desc" style="margin-bottom: 12px;">
-                  Realtime Firestore sync allows instant class code verification and dynamic whitelist updates.
+                  Supabase checks class codes and loads the allowed websites for each class.
                 </div>
                 <button id="settings-test-connection-btn" class="btn-secondary" style="width: 100%; padding: 9px; font-size: 13px;">
-                  ⚡ Test Firestore Connection
+                  ⚡ Test Supabase Connection
                 </button>
                 <div id="settings-connection-feedback" style="display: none; margin-top: 8px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px;"></div>
               </div>
@@ -1109,7 +1109,7 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px;">
                   <div style="color: #64748b;">Architecture: <strong style="color: #0f172a;">Electron 25 + TypeScript</strong></div>
-                  <div style="color: #64748b;">Cloud Backend: <strong style="color: #0f172a;">Firebase Firestore</strong></div>
+                  <div style="color: #64748b;">Cloud Backend: <strong style="color: #0f172a;">Supabase</strong></div>
                   <div style="color: #64748b;">Whitelist Engine: <strong style="color: #059669;">Active (Strict)</strong></div>
                   <div style="color: #64748b;">Sandbox Isolation: <strong style="color: #059669;">Enforced</strong></div>
                 </div>

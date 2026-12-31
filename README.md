@@ -38,9 +38,20 @@ To run this repository you'll need [Node.js](https://nodejs.org/en/download/) (w
 ```bash
 # Install dependencies
 $ npm install
+# Compile the TypeScript sources
+$ npm run build
 # Run the app
 $ npm start
 ```
+
+### Supabase class codes
+
+1. Run [the class-code migration](supabase/migrations/20261130000000_browser_classes.sql) in your Supabase project's SQL Editor.
+2. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the project's `.env` using the project URL and publishable key from Supabase. The app reads these settings when it starts. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+3. Add class records to `public.browser_classes` through the Supabase dashboard. Use an uppercase `code`, the class `name`, and a `whitelisted_websites` array containing the allowed URLs. For existing class records, copy the class code or document ID and the website list into these columns. Set `active` to false to disable a cloud class.
+4. Start the app and select **Test Supabase Connection** in Settings. Verify a class code you entered in Supabase to confirm its website list loads.
+
+The desktop app can look up a single code through the Supabase Data API. Manage cloud classes through the dashboard. Local `classes.json` entries and the built-in demo codes are available when a code has no Supabase record or the cloud service is unreachable.
 
 ### Electron 20 major update
 
